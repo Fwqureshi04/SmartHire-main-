@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Apply for {{ job['title'] }} - SmartHire</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; }
+        .req { color: red; }
+        button { padding: 10px 18px; background: #0056b3; color: white; border: none; cursor: pointer; }
+        .alert { padding: 10px; background: #f8d7da; color: #721c24; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <h2>Apply: {{ job['title'] }}</h2>
+    {% with messages = get_flashed_messages() %}
+        {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label>Upload Resume (.pdf or .docx, max 5 MB) <span class="req">*</span></label>
+            <input type="file" name="resume" accept=".pdf,.docx" required>
+        </div>
+        <button type="submit">Submit Application</button>
+        <a href="{{ url_for('jobs.applicant_jobs') }}" style="margin-left: 10px;">Back to Jobs</a>
+    </form>
+</body>
+</html>

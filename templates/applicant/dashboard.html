@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Open Jobs - SmartHire</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 20px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .job-card { border: 1px solid #ddd; padding: 15px; border-radius: 6px; margin-bottom: 15px; }
+        .btn { padding: 8px 14px; text-decoration: none; border-radius: 4px; color: white; background: #0056b3; display: inline-block; }
+        .btn-disabled { background: #6b7280; pointer-events: none; }
+        .btn-danger { background: #dc2626; }
+        .alert { padding: 10px; background: #e2e8f0; margin-bottom: 15px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h2>Applicant Dashboard — Welcome, {{ g.user['name'] }}</h2>
+        <a class="btn btn-danger" href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <h3>Available Open Positions</h3>
+    {% if jobs %}
+        {% for job in jobs %}
+        <div class="job-card">
+            <h4>{{ job['title'] }}</h4>
+            <p>{{ job['description'] }}</p>
+            <p><strong>Required Skills:</strong> {{ job['skills'] }} | <strong>Min Experience:</strong> {{ job['minimum_experience'] }} yrs</p>
+            {% if job['already_applied'] %}
+                <span class="btn btn-disabled">Already Applied</span>
+            {% else %}
+                <a class="btn" href="{{ url_for('jobs.apply_job', job_id=job['id']) }}">Apply</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No open jobs available right now.</p>
+    {% endif %}
+</body>
+</html>
+
