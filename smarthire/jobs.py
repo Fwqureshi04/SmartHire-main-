@@ -3,6 +3,7 @@ from pathlib import Path
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from smarthire.db import execute_query, fetch_all, fetch_one, get_connection
 from smarthire.security import role_required
+from smarthire.ai_services import extract_resume_text, parse_and_score_resume
 
 jobs_bp = Blueprint("jobs", __name__)
 UPLOAD_DIR = Path(__file__).resolve().parent.parent / "storage" / "uploads"
@@ -54,6 +55,7 @@ def recruiter_jobs():
 @jobs_bp.route("/recruiter/jobs/create", methods=["GET", "POST"])
 @role_required("recruiter")
 def create_job():
+
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
@@ -125,6 +127,48 @@ def delete_job(job_id: int):
     flash("Job deleted.", "info")
     return redirect(url_for("jobs.recruiter_jobs"))
 
+@jobs_bp.route("/recruiter/jobs/<int:job_id>/applicants")
+@role_required("recruiter")
+def view_applicants(job_id: int):
+    job = fetch_one("SELECT * FROM jobs WHERE id = ? AND recruiter_id = ?", (job_id, g.user["id"]))
+    if not job:
+        abort(404)
+
+    apps = fetch_all(
+        """SELECT a.id AS application_id, a.status, a.applied_date,
+                  u.id AS applicant_id, u.name AS user_name, u.email AS user_email,
+                  ai.score, ai.strengths, ai.missing_skills, ai.feedback
+           FROM applications a
+           JOIN users u ON a.applicant_id = u.id
+           LEFT JOIN ai_assessments ai ON a.id = ai.application_id
+           WHERE a.job_id = ?
+           ORDER BY COALESCE(ai.score, 0) DESC""",
+        (job_id,),
+    )
+
+    candidates = []
+    for row in apps:
+        item = dict(row)
+        resume = fetch_one(
+            "SELECT * FROM resumes WHERE applicant_id = ? ORDER BY uploaded_at DESC LIMIT 1",
+            (row["applicant_id"],),
+        )
+        if resume:
+            skill_rows = fetch_all(
+                """SELECT s.name FROM skills s
+                   JOIN resume_skills rs ON s.id = rs.skill_id
+                   WHERE rs.resume_id = ? ORDER BY s.name""",
+                (resume["id"],),
+            )
+            item["parsed_skills"] = ", ".join(s["name"] for s in skill_rows)
+            item["parsed_phone"] = resume["parsed_phone"]
+        else:
+            item["parsed_skills"] = ""
+            item["parsed_phone"] = ""
+        candidates.append(item)
+
+    return render_template("recruiter/applicants.html", job=job, candidates=candidates)
+
 # 1. APPLICANT JOB LIST (Only shows 'open' jobs)
 @jobs_bp.route("/applicant/jobs")
 @role_required("applicant")
@@ -182,16 +226,29 @@ def apply_job(job_id: int):
         save_path = UPLOAD_DIR / random_filename
         uploaded.save(str(save_path))
 
+        extracted_text = extract_resume_text(save_path) 
         relative_path = f"storage/uploads/{random_filename}"
-        execute_query(
-            "INSERT INTO resumes (applicant_id, file_path) VALUES (?, ?)",
-            (g.user["id"], relative_path),
+        resume_id = execute_query(
+            "INSERT INTO resumes (applicant_id, file_path, extracted_text) VALUES (?, ?, ?)",
+            (g.user["id"], relative_path, extracted_text),
         )
-        execute_query(
+        application_id = execute_query(
             "INSERT INTO applications (applicant_id, job_id, status) VALUES (?, ?, 'applied')",
             (g.user["id"], job_id),
         )
-        flash("Application submitted successfully!", "success")
+         # Parse resume JSON & score against job requirements
+        job_skills = _get_job_skills_text(job_id)
+        parse_and_score_resume(
+            resume_id=resume_id,
+            application_id=application_id,
+            resume_text=extracted_text,
+            job_title=job["title"],
+            job_description=job["description"],
+            job_skills=job_skills,
+            min_exp=job["minimum_experience"],
+        )
+
+        flash("Application submitted and analyzed by AI!", "success")
         return redirect(url_for("jobs.applicant_jobs"))
 
     return render_template("applicant/apply.html", job=job)

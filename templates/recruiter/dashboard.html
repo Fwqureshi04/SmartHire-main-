@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <title>Recruiter Dashboard - SmartHire</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 20px; }
+        body { font-family: Arial, sans-serif; max-width: 950px; margin: 30px auto; padding: 20px; }
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
         th { background: #f4f4f4; }
-        .btn { padding: 6px 12px; text-decoration: none; border: none; cursor: pointer; border-radius: 4px; color: white; font-size: 14px; }
+        .btn { padding: 6px 12px; text-decoration: none; border: none; cursor: pointer; border-radius: 4px; color: white; font-size: 14px; display: inline-block; margin-bottom: 4px; }
+        .btn-success { background: #059669; }
         .btn-primary { background: #0056b3; }
         .btn-warn { background: #d97706; }
         .btn-danger { background: #dc2626; }
@@ -46,6 +47,7 @@
             <td>{{ job['minimum_experience'] }}</td>
             <td><strong>{{ job['status']|upper }}</strong></td>
             <td>
+                <a class="btn btn-success" href="{{ url_for('jobs.view_applicants', job_id=job['id']) }}">Applicants</a>
                 <a class="btn btn-primary" href="{{ url_for('jobs.edit_job', job_id=job['id']) }}">Edit</a>
 
                 <form method="POST" action="{{ url_for('jobs.toggle_job_status', job_id=job['id']) }}" style="display:inline;">

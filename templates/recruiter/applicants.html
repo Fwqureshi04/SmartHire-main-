@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Applicants for {{ job['title'] }} - SmartHire</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 950px; margin: 30px auto; padding: 20px; }
+        .card { border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+        .score-badge { background: #0056b3; color: white; padding: 4px 10px; border-radius: 12px; font-weight: bold; }
+        .btn { padding: 8px 14px; background: #4b5563; color: white; text-decoration: none; border-radius: 4px; }
+        pre { white-space: pre-wrap; background: #f8fafc; padding: 10px; border-radius: 4px; font-family: inherit; }
+    </style>
+</head>
+<body>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2>Applicants for: {{ job['title'] }}</h2>
+        <a class="btn" href="{{ url_for('jobs.recruiter_jobs') }}">Back to My Jobs</a>
+    </div>
+
+    {% if candidates %}
+        {% for c in candidates %}
+        <div class="card">
+            <h3>{{ c['user_name'] }} ({{ c['user_email'] }}) — <span class="score-badge">Match Score: {{ c['score'] if c['score'] is not none else 'N/A' }} / 100</span></h3>
+            <p><strong>Phone:</strong> {{ c['parsed_phone'] or 'N/A' }} | <strong>Status:</strong> {{ c['status']|upper }}</p>
+            <p><strong>Parsed Skills:</strong> {{ c['parsed_skills'] or 'None detected' }}</p>
+            <p><strong>Strengths:</strong> {{ c['strengths'] }}</p>
+            <p><strong>Missing Skills:</strong> {{ c['missing_skills'] }}</p>
+            <pre>{{ c['feedback'] }}</pre>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No applicants have applied to this job yet.</p>
+    {% endif %}
+</body>
+</html>
